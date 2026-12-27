@@ -1,23 +1,35 @@
-import React from "react"
+import { useState } from "react"
+import toast from "react-hot-toast"
 import { BiLogOut } from "react-icons/bi"
-import useLogout from "../../hooks/useLogout"
+import { useAuth } from "../../context/AuthContext"
+import { api } from "../../lib/api"
 
-const LogoutButton = ({ className }) => {
-  const { loading, logout } = useLogout()
+const LogoutButton = () => {
+  const { setAuthUser } = useAuth()
+  const [busy, setBusy] = useState(false)
+
+  const signOut = async () => {
+    setBusy(true)
+    try {
+      await api("/auth/logout", { method: "POST" })
+      setAuthUser(null)
+    } catch (error) {
+      // The session would still be open, so don't pretend otherwise
+      toast.error(error.message)
+      setBusy(false)
+    }
+  }
 
   return (
     <button
-      onClick={logout}
-      className={className || "flex items-center gap-2 text-gray-400 hover:text-red-400 transition-colors"}
+      type="button"
+      onClick={signOut}
+      disabled={busy}
+      aria-label="Sign out"
+      title="Sign out"
+      className="p-2.5 text-gray-300 hover:text-white rounded-lg hover:bg-white/5 border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
     >
-      {loading ? (
-        <span className="loading loading-spinner" />
-      ) : (
-        <>
-          <BiLogOut size={20} />
-          <span>Logout</span>
-        </>
-      )}
+      {busy ? <span className="loading loading-spinner loading-xs block" aria-hidden /> : <BiLogOut size={20} />}
     </button>
   )
 }

@@ -1,33 +1,25 @@
-import React from "react"
-import { Routes, Route, Navigate } from "react-router-dom"
+import { Toaster } from "react-hot-toast"
+import { Navigate, Route, Routes } from "react-router-dom"
+import ServerNotice from "./component/ServerNotice"
+import { useAuth } from "./context/AuthContext"
 import Home from "./pages/Home"
 import Login from "./pages/Login"
 import SignUp from "./pages/SignUp"
 
-import { Toaster } from "react-hot-toast"
-import { useAuthContext } from "./context/AuthContext"
-
 const App = () => {
-  const { authUser } = useAuthContext()
-
+  const { authUser } = useAuth()
   return (
-    <div className="p-4 h-screen flex items-center justify-center">
+    <>
       <Routes>
-        <Route
-          path="/"
-          element={authUser ? <Home /> : <Navigate to={"/login"} />}
-        />
-        <Route
-          path="/login"
-          element={authUser ? <Navigate to={"/"} /> : <Login />}
-        />
-        <Route
-          path="/signup"
-          element={authUser ? <Navigate to={"/"} /> : <SignUp />}
-        />
+        {/* Keyed, so nothing of one person is left when another signs in */}
+        <Route path="/" element={authUser ? <Home key={authUser._id} /> : <Navigate to="/login" replace />} />
+        <Route path="/login" element={authUser ? <Navigate to="/" replace /> : <Login />} />
+        <Route path="/signup" element={authUser ? <Navigate to="/" replace /> : <SignUp />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ServerNotice />
       <Toaster />
-    </div>
+    </>
   )
 }
 

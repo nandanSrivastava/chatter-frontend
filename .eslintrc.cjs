@@ -18,4 +18,9 @@ module.exports = {
       { allowConstantExport: true },
     ],
   },
+  overrides: [
+    { files: ['*.config.js'], env: { node: true } },
+    // A context and its hook belong together
+    { files: ['src/context/*.jsx'], rules: { 'react-refresh/only-export-components': 'off' } },
+  ],
 }

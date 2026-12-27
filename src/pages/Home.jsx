@@ -1,33 +1,42 @@
-import Sidebar from "../component/sidebar/Sidebar"
+import { useEffect } from "react"
 import MessageContainer from "../component/messages/MessageContainer"
-import { useEffect, useState } from "react"
+import Sidebar from "../component/sidebar/Sidebar"
+import useChat from "../zustand/useChat"
 
 const Home = () => {
-  const [isMobileView, setIsMobileView] = useState(false)
-  const [showSidebar, setShowSidebar] = useState(true)
+  const { people, selectedId, select, unread, markSeen } = useChat()
+  const person = people.find((p) => p._id === selectedId) ?? null
+  const waiting = Object.values(unread).reduce((sum, n) => sum + n, 0)
 
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobileView(window.innerWidth < 768)
+    document.title = waiting > 0 ? `(${waiting}) Chatter` : "Chatter"
+    return () => {
+      document.title = "Chatter"
     }
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  }, [waiting])
+
+  // What came in while this tab was in the background is read once you're back
+  useEffect(() => {
+    document.addEventListener("visibilitychange", markSeen)
+    return () => document.removeEventListener("visibilitychange", markSeen)
+  }, [markSeen])
+
+  // On a phone the Back button closes the conversation instead of leaving the site
+  useEffect(() => {
+    const onPop = () => select(null)
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [select])
+
+  const onPick = () => {
+    if (!window.history.state?.chat) window.history.pushState({ ...window.history.state, chat: true }, "")
+  }
+  const onBack = () => (window.history.state?.chat ? window.history.back() : select(null))
 
   return (
-    <div className="flex h-screen w-screen max-w-full overflow-hidden bg-[#0F172A]">
-      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-pink-500/5" />
-      <div className="flex w-full h-full relative">
-        {(!isMobileView || showSidebar) && (
-          <Sidebar onClose={() => setShowSidebar(false)} isMobile={isMobileView} />
-        )}
-        <MessageContainer 
-          onShowSidebar={() => setShowSidebar(true)} 
-          isMobile={isMobileView}
-          showSidebar={showSidebar}
-        />
-      </div>
+    <div className="flex h-dvh w-full overflow-hidden bg-[#0F172A]">
+      <Sidebar hiddenOnPhone={!!person} onPick={onPick} />
+      <MessageContainer person={person} onBack={onBack} />
     </div>
   )
 }
